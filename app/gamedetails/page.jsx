@@ -535,6 +535,8 @@ function GameDetailsContent() {
     const isClientGame = !!displayGame && getSdkProvider(displayGame) === 'adjust';
     const clientGameId = isClientGame ? getDirectGameId(displayGame) : null;
     const [clientTotals, setClientTotals] = useState(null);
+    // Client (Adjust) games are not in inProgressGames; the server reports install state via the tasks response
+    const [clientInstalled, setClientInstalled] = useState(false);
 
     // Event handlers
     const handleBack = () => router.back();
@@ -549,6 +551,8 @@ function GameDetailsContent() {
                 const gameWithUrl = downloadUrl ? { ...gameToDownload, url: downloadUrl } : gameToDownload;
 
                 const launched = await handleGameDownload(gameWithUrl);
+
+                if (isClientGame && launched !== false) setClientInstalled(true);
 
                 // Track game download milestone (Adjust) — counter seeded from server at login
                 // Skipped when a client-game launch failed (nothing was opened)
@@ -1058,14 +1062,14 @@ function GameDetailsContent() {
                 {/* <div className="animate-fade-in">
                     <ActionButtonSection
                         game={displayGame}
-                        isInstalled={isGameInstalled}
+                        isInstalled={isGameInstalled || (isClientGame && clientInstalled)}
                         onGameAction={handleGameAction}
                     />
                 </div> */}
 
                 {isClientGame ? (
                     <div className="animate-fade-in">
-                        <ClientGameTasks gameId={clientGameId} onTotals={setClientTotals} />
+                        <ClientGameTasks gameId={clientGameId} onTotals={setClientTotals} onInstalled={setClientInstalled} />
                     </div>
                 ) : (<>
                 <div className="animate-fade-in">
@@ -1123,7 +1127,7 @@ function GameDetailsContent() {
             <div className="fixed bottom-0 left-0 right-0 z-[9999] bg-black/95 backdrop-blur-sm border-t border-gray-800/50 safe-area-inset-bottom animate-fade-in">
                 <ActionButtonSection
                     game={displayGame}
-                    isInstalled={isGameInstalled}
+                    isInstalled={isGameInstalled || (isClientGame && clientInstalled)}
                     onGameAction={handleGameAction}
                 />
             </div>

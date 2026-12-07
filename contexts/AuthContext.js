@@ -5,6 +5,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
@@ -2678,6 +2679,32 @@ export function AuthProvider({ children }) {
     },
     [dispatch, handleAuthSuccess],
   ); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // lib/api.js fires this on a 401 for a logged-in request (e.g. the account
+  // was deleted). Reuse signOut and go to login; the flag stops repeat runs
+  // while several in-flight requests fail at once.
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+  const sessionExpiredHandling = useRef(false);
+  useEffect(() => {
+    const handleSessionExpired = async () => {
+      if (sessionExpiredHandling.current) return;
+      if (window.location.pathname.startsWith("/login")) return;
+      if (!localStorage.getItem("authToken")) return;
+      sessionExpiredHandling.current = true;
+      try {
+        await signOutRef.current();
+      } finally {
+        sessionExpiredHandling.current = false;
+      }
+    };
+    window.addEventListener("jackson:session-expired", handleSessionExpired);
+    return () =>
+      window.removeEventListener(
+        "jackson:session-expired",
+        handleSessionExpired,
+      );
+  }, []);
 
   const updateUserInContext = (newUserData) => {
     setUser(newUserData);

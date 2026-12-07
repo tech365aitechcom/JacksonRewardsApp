@@ -13,7 +13,7 @@ import {
  * The server credits milestones by itself, so this is display only: there is
  * no claim flow and nothing here calls /api/game/earn or task completion.
  */
-export const ClientGameTasks = ({ gameId, onTotals }) => {
+export const ClientGameTasks = ({ gameId, onTotals, onInstalled }) => {
   const { token: contextToken } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +24,8 @@ export const ClientGameTasks = ({ gameId, onTotals }) => {
   const inFlightRef = useRef(false);
   const onTotalsRef = useRef(onTotals);
   onTotalsRef.current = onTotals;
+  const onInstalledRef = useRef(onInstalled);
+  onInstalledRef.current = onInstalled;
 
   const getToken = useCallback(() => {
     if (contextToken) return contextToken;
@@ -58,6 +60,9 @@ export const ClientGameTasks = ({ gameId, onTotals }) => {
           : [];
         setTasks(sorted);
         setError(null);
+        if (onInstalledRef.current && tasksRes.data?.installed === true) {
+          onInstalledRef.current(true);
+        }
         if (onTotalsRef.current) {
           let coins = 0;
           let xp = 0;
