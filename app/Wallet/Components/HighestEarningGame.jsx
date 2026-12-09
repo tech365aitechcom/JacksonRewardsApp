@@ -45,7 +45,8 @@ export const HighestEarningGame = () => {
     // Empty deps [] ensures this runs exactly once; guards prevent redundant API calls.
     useEffect(() => {
         const hasFreshCache = sectionTimestamp != null && Date.now() - sectionTimestamp < CACHE_STALE_MS;
-        if (hasFreshCache || sectionStatus === "loading" || sectionStatus === "failed") return;
+        if (hasFreshCache || sectionStatus === "loading") return;
+        // A "failed" status does not block: this mount-only effect gives exactly one retry per mount.
         dispatch(fetchGamesBySection({
             uiSection: sectionName,
             user: userProfileRef.current,

@@ -112,7 +112,7 @@ export default function WalletPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-black flex justify-center">
-      <div className="w-full max-w-md min-h-screen flex flex-col items-center bg-black pb-6">
+      <div className="w-full max-w-md min-h-screen flex flex-col items-center bg-black pb-6 pt-[env(safe-area-inset-top)]">
         <WalletHeader balance={balance} token={token} />
         <MyEarningCard token={token} />
         <TransactionHistory />
