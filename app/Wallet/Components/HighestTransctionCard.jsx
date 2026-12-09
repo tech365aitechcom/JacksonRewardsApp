@@ -67,25 +67,20 @@ export const HighestTransctionCard = ({
           font-bold text-[#d9d9d9] text-[15px]
           leading-[18px]
           break-words whitespace-normal
-          line-clamp-1"
+          line-clamp-2"
                 >
                     {gameName}
                 </h2>
-                {taskName && (
-                    <p className="[font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[11px] leading-[14px] line-clamp-1">
-                        {taskName}
-                    </p>
-                )}
             </header>
 
-            {/* Status */}
+            {/* Task name (falls back to status); single line, ellipsis */}
             <p
                 className="absolute top-[52px] left-[92px] right-[120px]
         [font-family:'Poppins',Helvetica]
-        font-light text-[#d9d9d9] text-[13px]
-        break-words whitespace-normal line-clamp-1"
+        font-light text-[#d9d9d9] text-[13px] leading-[16px]
+        truncate"
             >
-                {status}
+                {taskName || status}
             </p>
 
             {/* Coins (RIGHT SIDE SAFE FOR LARGE VALUES) */}
