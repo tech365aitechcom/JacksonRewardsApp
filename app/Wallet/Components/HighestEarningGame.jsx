@@ -3,10 +3,11 @@ import Image from "next/image";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useRouter } from "next/navigation";
-import { handleGameDownload } from "@/lib/gameDownloadUtils";
+import { handleGameDownload, getDirectGameId } from "@/lib/gameDownloadUtils";
 import { fetchGamesBySection } from "@/lib/redux/slice/gameSlice";
 import { store } from "@/lib/redux/store";
-import { normalizeGameImages, normalizeGameTitle, normalizeGameCategory, normalizeGameAmount, getTotalPromisedPoints } from "@/lib/gameDataNormalizer";
+import { normalizeGameImages, normalizeGameTitle, normalizeGameCategory, normalizeGameAmount, getTotalPromisedPoints, getSdkProvider } from "@/lib/gameDataNormalizer";
+import { useClientGameTotals } from "@/lib/useClientGameTotals";
 
 const EMPTY_ARRAY = [];
 
@@ -108,9 +109,18 @@ export const HighestEarningGame = () => {
             image: images.square_image || images.icon || game.images?.banner || game.images?.large_image || game.image || game.square_image,
             earnings: earnings, // Now shows coins without $ sign
             totalXP: totalXPDisplay, // Total XP from tasks (getTotalPromisedPoints)
+            xpPoints: totalXPDisplay,
+            clientGameId: getSdkProvider(game) === 'adjust' ? getDirectGameId(game) : null,
             fullGameData: game // Store full game including besitosRawData
         };
     }) || [];
+
+    // Client (Adjust) games have 0 coins/XP in discover: use the task totals, same as the Select-a-Game card.
+    const clientTotals = useClientGameTotals(processedGames);
+    const displayGames = processedGames.map((g) => {
+        const t = g.clientGameId ? clientTotals[g.clientGameId] : null;
+        return t ? { ...g, earnings: String(Math.round(t.coins)), totalXP: Math.round(t.xp) } : g;
+    });
 
     // Handle game click - navigate to game details
     const handleGameClick = (game) => {
@@ -162,7 +172,7 @@ export const HighestEarningGame = () => {
                     style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                     <div className="flex items-center gap-[10px]">
-                        {processedGames.length > 0 ? processedGames.map((game) => (
+                        {displayGames.length > 0 ? displayGames.map((game) => (
                             <article key={game.id} className="relative w-[155px] min-h-[320px] flex-shrink-0 cursor-pointer hover:scale-105 transition-all duration-200" onClick={() => handleGameClick(game)}>
                                 <div className="relative w-full h-[180px] rounded-[20px] overflow-hidden bg-gray-800">
                                     <img
