@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { APP_VERSION } from "@/lib/appVersion";
 
 /**
  * ContactUs Component
@@ -87,7 +88,7 @@ export const ContactUs = ({
             {/* App Version */}
             {showHeader && (
                 <div className="absolute top-[38px] left-5 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                    App Version: {process.env.NEXT_PUBLIC_APP_VERSION || "V0.0.1"}
+                    App Version: {APP_VERSION}
                 </div>
             )}
 

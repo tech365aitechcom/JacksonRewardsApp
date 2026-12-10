@@ -8,6 +8,7 @@ import { EarningsOverviewSection } from "./EarningsOverviewSection";
 import { GoalsAndTargetsSection } from "./GoalsAndTargetsSection";
 import { HomeIndicator } from "@/components/HomeIndicator";
 import { PageHeader } from "@/components/PageHeader";
+import { APP_VERSION } from "@/lib/appVersion";
 
 // Defined outside the component so React never treats it as a new type on re-render
 const CoinBalance = ({ coinBalance, onClick }) => (
@@ -181,7 +182,7 @@ export default function CashCoachPage() {
             {/* App Version */}
             <div className="absolute top-[1px] left-3 w-full h-[40px] z-10">
                 <div className="absolute top-[10px] left-1 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                    App Version: V0.0.1
+                    App Version: {APP_VERSION}
                 </div>
             </div>
             <div className="mt-[26px] w-full">

@@ -1,12 +1,13 @@
 import React from 'react'
 import Link from "next/link";
 import NextImage from "next/image";
+import { APP_VERSION } from "@/lib/appVersion";
 export const Header = () => {
     return (
         <>
             <div className="absolute top-[10px] left-6 right-6 h-[49px] z-10">
                 <div className="absolute top-[8px] left-0 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                    App Version: V0.0.1
+                    App Version: {APP_VERSION}
                 </div>
             </div>
 

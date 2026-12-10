@@ -2,6 +2,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import SpinWheel from '@/components/SpinWheel';
+import { APP_VERSION } from "@/lib/appVersion";
 
 export default function SpinWheelPage() {
     const router = useRouter();
@@ -17,7 +18,7 @@ export default function SpinWheelPage() {
                 {/* App Version at Top */}
                 <div className="w-full flex justify-start pl-4">
                     <span className="[font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px]">
-                        App Version: V0.0.1
+                        App Version: {APP_VERSION}
                     </span>
                 </div>
                 {/* Back Button Below Version */}

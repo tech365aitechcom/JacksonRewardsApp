@@ -11,6 +11,7 @@ import { NotificationService } from "../services/notificationService";
 import { BASE_URL } from "@/lib/api";
 import { MissedDayRecovery } from "./MissedDayRecovery";
 import { UserFriendlyModal } from "./UserFriendlyModal";
+import { APP_VERSION } from "@/lib/appVersion";
 
 const DailyReward = () => {
     const router = useRouter();
@@ -143,7 +144,7 @@ const DailyReward = () => {
 
                 {/* App Version */}
                 <div className="absolute top-[12px]  mb-3 left-4 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                    App Version: V0.0.1
+                    App Version: {APP_VERSION}
                 </div>
 
                 {/* Skeleton Content */}
@@ -227,7 +228,7 @@ const DailyReward = () => {
 
             {/* App Version */}
             <div className="absolute top-[8px] left-5 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
 

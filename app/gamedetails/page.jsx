@@ -57,6 +57,7 @@ import { fetchGameById, fetchUserData } from "@/lib/redux/slice/gameSlice";
 import { fetchWalletTransactions, fetchFullWalletTransactions } from "@/lib/redux/slice/walletTransactionsSlice";
 import { onGameDownload } from "@/lib/adjustService";
 import { incrementAndGet } from "@/lib/adjustCounters";
+import { APP_VERSION } from "@/lib/appVersion";
 
 /**
  * Game Details Page - Main content component
@@ -758,7 +759,7 @@ function GameDetailsContent() {
                 {/* App Version */}
                 <div className="w-full max-w-[375px] px-3  mb-3 ml-2 pt-2">
                     <div className="[font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3">
-                        App Version: {process.env.NEXT_PUBLIC_APP_VERSION || "V0.1.0"}
+                        App Version: {APP_VERSION}
                     </div>
                 </div>
 
@@ -924,7 +925,7 @@ function GameDetailsContent() {
                 {/* App Version */}
                 <div className="w-full max-w-[375px] px-3 ml-2 mb-3 pt-2">
                     <div className="[font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3">
-                        App Version: {process.env.NEXT_PUBLIC_APP_VERSION || "V0.1.0"}
+                        App Version: {APP_VERSION}
                     </div>
                 </div>
 

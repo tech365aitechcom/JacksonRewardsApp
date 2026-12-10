@@ -10,6 +10,7 @@ import {
     DEALS_CACHE_TTL,
     setDealsCache,
 } from "@/lib/dealsCache";
+import { APP_VERSION } from "@/lib/appVersion";
 
 const TABS = ["All", "Shopping", "Cashback", "Surveys"];
 
@@ -215,7 +216,7 @@ const DealsPage = () => {
         <div className="relative w-full min-h-screen bg-black max-w-sm mx-auto flex flex-col items-center text-white">
             {/* App version text */}
             <div className="absolute top-[12px] left-4 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Header */}

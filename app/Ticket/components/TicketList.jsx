@@ -20,6 +20,7 @@ import {
     ErrorRetryButton
 } from "@/components/AndroidOptimizedLoader";
 import { FilterNavigation } from "@/components/InstantFilter";
+import { APP_VERSION } from "@/lib/appVersion";
 
 // ============================================================================
 // CONSTANTS
@@ -229,7 +230,7 @@ export const TicketList = () => {
         <div className="flex flex-col w-full h-screen bg-black overflow-x-hidden">
             {/* App Version */}
             <div className="px-5 ml-2 [font-family:'Poppins',Helvetica] font-normal mt-[8px]     text-[#A4A4A4] text-[10px] tracking-[0] leading-3">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Header */}

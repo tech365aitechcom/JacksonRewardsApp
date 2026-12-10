@@ -19,6 +19,7 @@ import Achievements from './components/Achievements'
 import Leadership from './components/Leadership'
 import SpinWin from './components/SpinWin'
 import MyEarningCard from '../Wallet/Components/MyEarningCard'
+import { APP_VERSION } from "@/lib/appVersion";
 
 export default function MyProfile() {
   const router = useRouter()
@@ -161,7 +162,7 @@ export default function MyProfile() {
     <div className='min-h-screen overflow-x-hidden bg-black flex justify-center'>
       <div className='relative w-full max-w-md min-h-screen bg-black pb-8'>
         <div className='absolute top-[8px] left-4 sm:left-5 font-normal text-[#A4A4A4] text-[10px] leading-3'>
-          App Version: V0.0.1
+          App Version: {APP_VERSION}
         </div>
 
         <header className='flex flex-col w-full items-start gap-2 px-3 sm:px-4 pb-3 absolute top-[44px] left-0'>

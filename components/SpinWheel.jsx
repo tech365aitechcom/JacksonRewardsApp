@@ -11,6 +11,7 @@ import { fetchAccountOverview } from "@/lib/redux/slice/accountOverviewSlice";
 import { useAppLovinAds } from "@/hooks/useAppLovinAds";
 import { Capacitor } from "@capacitor/core";
 import MockAdOverlay from "@/app/games/components/MockAdOverlay";
+import { APP_VERSION } from "@/lib/appVersion";
 
 // Dedupe spin config/status requests (e.g. React Strict Mode double-mount, rapid navigation)
 const SPIN_DATA_CACHE_MS = 2500;
@@ -77,7 +78,7 @@ export default function SpinWheel() {
         return false;
     });
     const [spinReward, setSpinReward] = useState(null); // Store reward details: { amount, type, coinsEarned, xpEarned }
-    const [appVersion] = useState("V0.0.1");
+    const [appVersion] = useState(APP_VERSION);
     const [dailySpinsUsed, setDailySpinsUsed] = useState(0);
     const [maxDailySpins, setMaxDailySpins] = useState(5);
     // Optimistic: assume user can spin until API says otherwise
