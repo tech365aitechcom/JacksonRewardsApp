@@ -114,7 +114,7 @@ const FullTransactionHistroy = () => {
     };
 
     return (
-        <div className="min-h-screen bg-black flex flex-col pt-[env(safe-area-inset-top)]">
+        <div className="min-h-screen bg-black flex flex-col">
             <section className="flex flex-col items-center p-3 w-full max-w-[335px] mx-auto">
                 {/* App Version */}
                 <div className="w-full max-w-[335px] mx-auto px-2   mb-1    flex flex-col">

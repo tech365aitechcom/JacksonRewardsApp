@@ -316,6 +316,9 @@
     overflow-y: auto !important;
     height: 100% !important;
     min-height: 100vh !important;
+    /* Edge-to-edge (targetSdk 36): keep content below the status bar. Per-page top insets must not be added again. */
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
     /* Enable vertical scrolling */
     max-width: 100vw;
     /* Prevent content overflow */
@@ -535,4 +538,16 @@
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }
+}
+
+/* Full-height pages sit inside the body's top safe-area padding: shrink them by the
+   inset so they do not overflow and scroll by that amount. Overlays (fixed/absolute) are left alone. */
+.h-screen:not(.fixed):not(.absolute) {
+  height: calc(100vh - env(safe-area-inset-top, 0px));
+}
+.min-h-screen:not(.fixed):not(.absolute) {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px));
+}
+.loading-container {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px));
 }

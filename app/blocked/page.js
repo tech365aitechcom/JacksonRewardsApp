@@ -46,7 +46,7 @@ function BlockedContent() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        minHeight: "calc(100vh - env(safe-area-inset-top, 0px))",
         backgroundColor: "#000",
         display: "flex",
         flexDirection: "column",

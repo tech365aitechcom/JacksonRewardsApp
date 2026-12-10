@@ -34,7 +34,7 @@ const NotificationBanner = ({ notification, onDismiss }) => {
 
     return (
         <div
-            className="fixed top-4 left-1/2 z-[9999] w-[min(100%,650px)] -translate-x-1/2 px-4 py-3 shadow-2xl backdrop-blur-xl bg-slate-900/95 border border-slate-700/80 rounded-2xl"
+            className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-1/2 z-[9999] w-[min(100%,650px)] -translate-x-1/2 px-4 py-3 shadow-2xl backdrop-blur-xl bg-slate-900/95 border border-slate-700/80 rounded-2xl"
             style={{ borderLeftWidth: 4, borderLeftStyle: 'solid', borderLeftColor: style.borderColor }}
         >
             <div className="flex items-center justify-between gap-3">

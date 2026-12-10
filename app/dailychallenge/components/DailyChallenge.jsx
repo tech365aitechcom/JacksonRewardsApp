@@ -693,7 +693,7 @@ export const DailyChallenge = () => {
 
             {/* Error Display */}
             {error && (
-                <div className="fixed top-4 left-4 right-4 bg-red-500/90 text-white p-3 rounded-lg z-50">
+                <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-4 right-4 bg-red-500/90 text-white p-3 rounded-lg z-50">
                     <div className="flex justify-between items-center">
                         <span className="text-sm font-medium">Error: {error}</span>
                         <button
