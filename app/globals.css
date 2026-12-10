@@ -551,3 +551,23 @@
 .loading-container {
   min-height: calc(100vh - env(safe-area-inset-top, 0px));
 }
+
+/* vc26: the page itself scrolls (html/body), so the body's top safe-area padding scrolls away and
+   content slid under the transparent status bar. This fixed solid strip stays put while scrolling.
+   It is 0px tall wherever env(safe-area-inset-top) is 0 (browser, older Android). */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #000000;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+/* Space below page content so the floating bottom nav (bar ~80px + the raised "more" button) never covers a button. */
+.pb-bottom-nav {
+  padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+}
