@@ -13,6 +13,7 @@ import {
 import { BannerSection } from "./BannerSection";
 import { ChallengeGroupSection } from "./ChallengeGroupSection";
 import { ChallengeModal } from "./ChallengeModal";
+import { APP_VERSION } from "@/lib/appVersion";
 
 export const DailyChallenge = () => {
     // Redux state and dispatch
@@ -448,7 +449,7 @@ export const DailyChallenge = () => {
                 </div>
             )}
             <div className="absolute top-[8px] left-7 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Removed status bar */}
@@ -692,7 +693,7 @@ export const DailyChallenge = () => {
 
             {/* Error Display */}
             {error && (
-                <div className="fixed top-4 left-4 right-4 bg-red-500/90 text-white p-3 rounded-lg z-50">
+                <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-4 right-4 bg-red-500/90 text-white p-3 rounded-lg z-50">
                     <div className="flex justify-between items-center">
                         <span className="text-sm font-medium">Error: {error}</span>
                         <button

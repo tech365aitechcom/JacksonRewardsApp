@@ -8,6 +8,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { useSplash } from "@/components/SplashScreen";
+import { APP_VERSION } from "@/lib/appVersion";
 
 export default function LocationPage() {
   const { hideSplash } = useSplash();
@@ -243,7 +244,7 @@ export default function LocationPage() {
         {/* App Version */}
         <div className="absolute top-[1px] left-3 w-full h-[40px] z-10">
           <div className="absolute top-[10px] left-3 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-            App Version: {process.env.NEXT_PUBLIC_APP_VERSION || "V0.0.1"}
+            App Version: {APP_VERSION}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { APP_VERSION } from "@/lib/appVersion";
 
 // ============================================================================
 // CONSTANTS
@@ -49,7 +50,7 @@ export const TicketSuccess = () => {
         <div className="flex flex-col w-full h-screen bg-black">
             {/* App Version */}
             <div className="px-5 ml-2 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Header */}

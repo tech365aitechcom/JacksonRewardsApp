@@ -5,6 +5,7 @@ import { Race } from "./components/Race";
 import { HomeIndicator } from "../../components/HomeIndicator";
 import { getXPTierProgressBar } from "@/lib/api";
 import { useWalletUpdates } from "@/hooks/useWalletUpdates";
+import { APP_VERSION } from "@/lib/appVersion";
 
 
 const RacePage = () => {
@@ -182,7 +183,7 @@ const RacePage = () => {
             {/* Header */}
             <div className="absolute w-full h-[49px] top-0 left-0 z-10 px-5">
                 <div className="absolute top-[1px] left-5 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                    App Version: V0.0.1
+                    App Version: {APP_VERSION}
                 </div>
             </div>
             <header className="flex flex-col w-[375px] items-start gap-2 px-5 py-3 absolute top-[30px] left-0">

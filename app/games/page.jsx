@@ -4,6 +4,7 @@ import Image from "next/image";
 import { AccountOverviewSection } from "./components/AccountOverviewSection";
 import { GameListSection } from "./components/GameListSection";
 import { HomeIndicator } from "../../components/HomeIndicator";
+import { APP_VERSION } from "@/lib/appVersion";
 
 export default function GamesPage() {
   const [showSearch, setShowSearch] = useState(false);
@@ -30,7 +31,7 @@ export default function GamesPage() {
       >
         {/* App version */}
         <div className="absolute top-[8px] left-5 font-normal text-[#A4A4A4] text-[10px] leading-3 z-10 [font-family:'Poppins',Helvetica]">
-          App Version: V0.0.1
+          App Version: {APP_VERSION}
         </div>
 
         <div className="flex flex-col w-full justify-center items-start gap-2 px-5 py- absolute top-[34px] left-0">

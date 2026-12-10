@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { useRouter } from "next/navigation";
+import { APP_VERSION } from "@/lib/appVersion";
 
 export default function PrivacyPolicyPage() {
     const router = useRouter();
@@ -13,7 +14,7 @@ export default function PrivacyPolicyPage() {
         <div className="w-full min-h-screen bg-black">
             <div className="w-full max-w-[335px] mx-auto mt-2 ">
                 <div className="[font-family:'Poppins',Helvetica] ml-3 font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3">
-                    App Version: {process.env.NEXT_PUBLIC_APP_VERSION || "V0.0.1"}
+                    App Version: {APP_VERSION}
                 </div>
             </div>
             {/* Header Section */}

@@ -4,7 +4,11 @@ import { useSelector, useDispatch } from "react-redux";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { fetchGamesBySection } from "@/lib/redux/slice/gameSlice";
-import { normalizeGameImages, normalizeGameTitle, normalizeGameCategory, normalizeGameAmount, getTotalPromisedPoints } from "@/lib/gameDataNormalizer";
+import { normalizeGameImages, normalizeGameTitle, normalizeGameCategory, normalizeGameAmount, getTotalPromisedPoints, getSdkProvider } from "@/lib/gameDataNormalizer";
+import { getDirectGameId } from "@/lib/gameDownloadUtils";
+import { getGameTasks } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import { APP_VERSION } from "@/lib/appVersion";
 // Removed getAgeGroupFromProfile and getGenderFromProfile - now passing user object directly
 
 const RecommendationCard = React.memo(({ card, onCardClick }) => {
@@ -15,7 +19,10 @@ const RecommendationCard = React.memo(({ card, onCardClick }) => {
     }, []);
 
     // Pre-compute image source for better performance - use API image
-    const imageSrc = card.image || card.backgroundImage || '/game.png';
+    // Prefer the larger image (large/banner); the icon is tiny and blurry when stretched
+    const imageSrc = card.backgroundImage || card.image || '/game.png';
+    const showEarnings = Number(card.earnings) > 0;
+    const showXp = Number(card.xpPoints) > 0;
 
     return (
         <article
@@ -49,37 +56,47 @@ const RecommendationCard = React.memo(({ card, onCardClick }) => {
                     </div>
                 )}
             </div>
-            <div className="flex flex-col h-[60px] w-[158px] px-2 pt-2 pb-3 bg-[linear-gradient(180deg,rgba(81,98,182,0.9)_0%,rgba(63,56,184,0.9)_100%)] rounded-b-xl">
-
+            <div className="flex flex-col min-h-[60px] w-[158px] px-2 pt-2 pb-3 gap-1 bg-[linear-gradient(180deg,rgba(81,98,182,0.9)_0%,rgba(63,56,184,0.9)_100%)] rounded-b-xl">
+                <p
+                    className="[font-family:'Poppins',Helvetica] font-semibold text-white text-[13px] leading-[16px] overflow-hidden break-words"
+                    style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}
+                    title={card.title}
+                >
+                    {card.title}
+                </p>
                 <div className="flex flex-col mt-auto gap-0.5">
-                    <div className="flex items-center gap-1 min-w-0">
-                        <p className="[font-family:'Poppins',Helvetica] font-medium text-white text-[14px] whitespace-nowrap">Earn upto {card.earnings || "100"}</p>
-                        <Image
-                            className="w-[18px] h-[19px] flex-shrink-0"
-                            alt="Coin"
-                            src="/dollor.png"
-                            width={18}
-                            height={19}
-                            priority
-                            loading="eager"
-                            decoding="async"
-                            unoptimized
-                        />
-                    </div>
-                    <div className="flex items-center gap-1 min-w-0">
-                        <p className="[font-family:'Poppins',Helvetica] font-medium text-white text-[14px] whitespace-nowrap">and {card.xpPoints || "50"}</p>
-                        <Image
-                            className="w-[21px] h-[16px] flex-shrink-0"
-                            alt="Reward icon"
-                            src="/xp.svg"
-                            width={21}
-                            height={16}
-                            priority
-                            loading="eager"
-                            decoding="async"
-                            unoptimized
-                        />
-                    </div>
+                    {showEarnings && (
+                        <div className="flex items-center gap-1 min-w-0">
+                            <p className="[font-family:'Poppins',Helvetica] font-medium text-white text-[14px] whitespace-nowrap">Earn upto {card.earnings}</p>
+                            <Image
+                                className="w-[18px] h-[19px] flex-shrink-0"
+                                alt="Coin"
+                                src="/dollor.png"
+                                width={18}
+                                height={19}
+                                priority
+                                loading="eager"
+                                decoding="async"
+                                unoptimized
+                            />
+                        </div>
+                    )}
+                    {showEarnings && showXp && (
+                        <div className="flex items-center gap-1 min-w-0">
+                            <p className="[font-family:'Poppins',Helvetica] font-medium text-white text-[14px] whitespace-nowrap">and {card.xpPoints}</p>
+                            <Image
+                                className="w-[21px] h-[16px] flex-shrink-0"
+                                alt="Reward icon"
+                                src="/xp.svg"
+                                width={21}
+                                height={16}
+                                priority
+                                loading="eager"
+                                decoding="async"
+                                unoptimized
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
         </article>
@@ -162,6 +179,7 @@ export const ListGame = () => {
                         backgroundImage: images.large_image || images.banner || images.square_image || images.icon || game.image || game.square_image || game.background_image || game.icon || game.thumbnail || game.logo || game.banner,
                         earnings: earnings, // Real coins without $ sign
                         xpPoints, // Total XP from tasks (getTotalPromisedPoints)
+                        clientGameId: getSdkProvider(game) === 'adjust' ? getDirectGameId(game) : null,
                         isDownloaded: false,
                         source: 'api',
                         fullData: game // Store full game including besitosRawData
@@ -212,6 +230,46 @@ export const ListGame = () => {
 
         return allGames;
     }, [allSectionGames, inProgressGames, gamesBySection]);
+
+    // Client (Adjust) games come back with 0 coins/XP from discover; the details page sums
+    // the task rewards, so do the same here (once per game, in parallel, never blocking the list).
+    const { token: authToken } = useAuth();
+    const [clientTotals, setClientTotals] = useState({});
+    const clientTotalsRequestedRef = useRef(new Set());
+    useEffect(() => {
+        let token = authToken;
+        if (!token) {
+            try { token = localStorage.getItem("authToken"); } catch { token = null; }
+        }
+        if (!token) return;
+        recommendationCards.forEach((card) => {
+            const id = card.clientGameId;
+            if (!id || Number(card.earnings) > 0 || Number(card.xpPoints) > 0) return;
+            if (clientTotalsRequestedRef.current.has(id)) return;
+            clientTotalsRequestedRef.current.add(id);
+            getGameTasks(id, token)
+                .then((res) => {
+                    if (!res?.success) return;
+                    const list = res.data?.tasks || res.data || res.tasks || [];
+                    if (!Array.isArray(list)) return;
+                    let coins = 0;
+                    let xp = 0;
+                    list.forEach((t) => {
+                        const v = Number(t.rewardValue) || 0;
+                        if (t.rewardType === "xp") xp += v;
+                        else coins += v;
+                    });
+                    setClientTotals((prev) => ({ ...prev, [id]: { coins, xp } }));
+                })
+                .catch(() => {});
+        });
+    }, [recommendationCards, authToken]);
+
+    const displayCards = useMemo(() => recommendationCards.map((card) => {
+        const t = card.clientGameId ? clientTotals[card.clientGameId] : null;
+        if (!t) return card;
+        return { ...card, earnings: String(Math.round(t.coins)), xpPoints: String(Math.round(t.xp)) };
+    }), [recommendationCards, clientTotals]);
 
     // Optimized: Memoized game click handler
     const handleGameClick = useCallback((game) => {
@@ -371,7 +429,7 @@ export const ListGame = () => {
         <section className="relative w-full min-h-screen bg-black max-w-sm mx-auto flex flex-col items-center">
             {/* App Version */}
             <div className="absolute top-[8px] left-8 [font-family:'Poppins',Helvetica] font-light text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Header */}
@@ -412,9 +470,9 @@ export const ListGame = () => {
 
             {/* Game Grid - Centered with proper spacing, scrollable to show all games */}
             <div className="w-full max-w-[335px] mx-auto px-4 mt-4 mb-12 pb-4">
-                {recommendationCards.length > 0 ? (
+                {displayCards.length > 0 ? (
                     <div className="grid grid-cols-2 gap-4">
-                        {recommendationCards.map((card) => (
+                        {displayCards.map((card) => (
                             <div key={card.id} className="flex flex-col">
                                 <RecommendationCard
                                     card={card}

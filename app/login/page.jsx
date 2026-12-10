@@ -483,8 +483,8 @@ function LoginPageContent() {
             overscrollBehavior: 'none',
             overscrollBehaviorY: 'none',
             WebkitOverflowScrolling: 'touch',
-            height: '100vh',
-            maxHeight: '100vh',
+            height: 'calc(100vh - env(safe-area-inset-top, 0px))',
+            maxHeight: 'calc(100vh - env(safe-area-inset-top, 0px))',
             position: 'relative',
             msOverflowStyle: 'none',
             scrollbarWidth: 'none'

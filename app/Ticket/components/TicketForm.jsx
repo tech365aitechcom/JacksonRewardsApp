@@ -6,6 +6,7 @@ import { createTicket, fetchUserGames, clearErrors, clearSuccessStates, fetchUse
 import { fetchUserData } from "@/lib/redux/slice/gameSlice";
 import { useAuth } from "@/contexts/AuthContext";
 import { getUserId } from "@/lib/gameDownloadUtils";
+import { APP_VERSION } from "@/lib/appVersion";
 
 // ============================================================================
 // CONSTANTS
@@ -330,7 +331,7 @@ export const RaiseATicket = () => {
 
             {/* App Version */}
             <div className="px-5 ml-1   [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] mt-[8px] tracking-[0] leading-3">
-                App Version: V0.0.1
+                App Version: {APP_VERSION}
             </div>
 
             {/* Header */}

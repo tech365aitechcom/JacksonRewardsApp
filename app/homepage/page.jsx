@@ -17,6 +17,7 @@ import RaceSection from "./components/RaceSection";
 import StreakSection from "./components/StreakSection";
 import SurveysSection from "./components/SurveysSection";
 import NonGameOffersSection from "./components/NonGameOffersSection";
+import { APP_VERSION } from "@/lib/appVersion";
 
 const Homepage = () => {
   const { hideSplash } = useSplash();
@@ -51,7 +52,7 @@ const Homepage = () => {
 
       <div className="absolute w-full h-[49px] z-10 px-8 top-0">
         <div className="absolute top-[10px] left-6 [font-family:'Poppins',Helvetica] font-normal text-[#A4A4A4] text-[10px] tracking-[0] leading-3 whitespace-nowrap">
-          App Version: V0.0.1
+          App Version: {APP_VERSION}
         </div>
       </div>
       <div className="flex flex-col w-full max-w-[375px] mx-auto items-center gap-6 pt-36 px-4">

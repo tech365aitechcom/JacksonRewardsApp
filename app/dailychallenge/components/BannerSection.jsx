@@ -17,12 +17,17 @@ export const BannerSection = ({ calendar, today, onDayClick, onPreviousMonth, on
             return null;
         }
 
+        // Day 1 must sit under its real weekday (server dayOfWeek: Sun = 0)
+        const first = apiData.calendarDays[0]?.dayOfWeek;
+        const offset = Number.isInteger(first) && first >= 0 && first <= 6 ? first : 0;
+
         return apiData.calendarDays.map((dayData, index) => {
             // Support both old (day) and new (dayNumber) API format
             const dayNum = dayData.dayNumber || dayData.day;
             const dayNumber = parseInt(dayNum);
-            const row = Math.floor(index / 7);
-            const col = index % 7;
+            const pos = index + offset;
+            const row = Math.floor(pos / 7);
+            const col = pos % 7;
 
             return {
                 day: dayNum ? dayNum.toString() : "", // Convert to string for display
