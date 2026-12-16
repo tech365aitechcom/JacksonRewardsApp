@@ -6,8 +6,7 @@ import Image from "next/image";
 import { fetchGamesBySection } from "@/lib/redux/slice/gameSlice";
 import { normalizeGameImages, normalizeGameTitle, normalizeGameCategory, normalizeGameAmount, getTotalPromisedPoints, getSdkProvider } from "@/lib/gameDataNormalizer";
 import { getDirectGameId } from "@/lib/gameDownloadUtils";
-import { getGameTasks } from "@/lib/api";
-import { useAuth } from "@/contexts/AuthContext";
+import { useClientGameTotals } from "@/lib/useClientGameTotals";
 import { APP_VERSION } from "@/lib/appVersion";
 // Removed getAgeGroupFromProfile and getGenderFromProfile - now passing user object directly
 
@@ -21,6 +20,14 @@ const RecommendationCard = React.memo(({ card, onCardClick }) => {
     // Pre-compute image source for better performance - use API image
     // Prefer the larger image (large/banner); the icon is tiny and blurry when stretched
     const imageSrc = card.backgroundImage || card.image || '/game.png';
+    // Images smaller than the card are shown at most 1.5x their own size, centred on a blurred copy,
+    // instead of being stretched to 158px (that is what made small icons look blurry).
+    const [naturalWidth, setNaturalWidth] = useState(0);
+    const handleImageLoad = useCallback((e) => {
+        setNaturalWidth(e?.currentTarget?.naturalWidth || 0);
+    }, []);
+    const isSmallImage = naturalWidth > 0 && naturalWidth * 1.5 < 158;
+    const smallSize = Math.round(naturalWidth * 1.5);
     const showEarnings = Number(card.earnings) > 0;
     const showXp = Number(card.xpPoints) > 0;
 
@@ -31,18 +38,30 @@ const RecommendationCard = React.memo(({ card, onCardClick }) => {
         >
             <div className="relative w-full h-[158px] flex items-center justify-center bg-black/20 overflow-hidden">
                 {!imageError ? (
-                    <Image
-                        className="object-cover w-full h-full"
-                        alt={card.title || "Game promotion"}
-                        src={imageSrc}
-                        width={158}
-                        height={158}
-                        sizes="158px"
-                        priority
-                        loading="eager"
-                        decoding="async"
-                        onError={handleImageError}
-                    />
+                    <>
+                        {isSmallImage && (
+                            <img
+                                aria-hidden="true"
+                                alt=""
+                                src={imageSrc}
+                                className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-70"
+                            />
+                        )}
+                        <Image
+                            className={isSmallImage ? "relative object-contain rounded-md" : "object-cover w-full h-full"}
+                            style={isSmallImage ? { width: smallSize, height: smallSize } : undefined}
+                            alt={card.title || "Game promotion"}
+                            src={imageSrc}
+                            width={158}
+                            height={158}
+                            sizes="158px"
+                            priority
+                            loading="eager"
+                            decoding="async"
+                            onLoad={handleImageLoad}
+                            onError={handleImageError}
+                        />
+                    </>
                 ) : (
                     <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
                         <div className="text-center text-white">
@@ -233,38 +252,7 @@ export const ListGame = () => {
 
     // Client (Adjust) games come back with 0 coins/XP from discover; the details page sums
     // the task rewards, so do the same here (once per game, in parallel, never blocking the list).
-    const { token: authToken } = useAuth();
-    const [clientTotals, setClientTotals] = useState({});
-    const clientTotalsRequestedRef = useRef(new Set());
-    useEffect(() => {
-        let token = authToken;
-        if (!token) {
-            try { token = localStorage.getItem("authToken"); } catch { token = null; }
-        }
-        if (!token) return;
-        recommendationCards.forEach((card) => {
-            const id = card.clientGameId;
-            if (!id || Number(card.earnings) > 0 || Number(card.xpPoints) > 0) return;
-            if (clientTotalsRequestedRef.current.has(id)) return;
-            clientTotalsRequestedRef.current.add(id);
-            getGameTasks(id, token)
-                .then((res) => {
-                    if (!res?.success) return;
-                    const list = res.data?.tasks || res.data || res.tasks || [];
-                    if (!Array.isArray(list)) return;
-                    let coins = 0;
-                    let xp = 0;
-                    list.forEach((t) => {
-                        const v = Number(t.rewardValue) || 0;
-                        if (t.rewardType === "xp") xp += v;
-                        else coins += v;
-                    });
-                    setClientTotals((prev) => ({ ...prev, [id]: { coins, xp } }));
-                })
-                .catch(() => {});
-        });
-    }, [recommendationCards, authToken]);
-
+    const clientTotals = useClientGameTotals(recommendationCards);
     const displayCards = useMemo(() => recommendationCards.map((card) => {
         const t = card.clientGameId ? clientTotals[card.clientGameId] : null;
         if (!t) return card;
