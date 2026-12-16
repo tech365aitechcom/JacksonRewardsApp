@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from 'react-redux';
-import { createTremendousPayout } from '../../../lib/api';
+import { createTremendousPayout, getConversionSettings } from '../../../lib/api';
 import { fetchWalletTransactions, fetchFullWalletTransactions, fetchWalletScreen } from '../../../lib/redux/slice/walletTransactionsSlice';
 import { onCashWithdrawal } from '../../../lib/adjustService';
 import { incrementAndGet } from '../../../lib/adjustCounters';
+import { coinsToDollars, validateWithdrawalAmount, getWithdrawalLimitText, getCoinsPerDollar } from '../../../lib/walletWithdrawalHelper';
 
 export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
     const dispatch = useDispatch();
@@ -23,6 +24,7 @@ export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
         recipientEmail: ''
     });
     const [fieldErrors, setFieldErrors] = useState({});
+    const [conversionSettings, setConversionSettings] = useState(null);
     const formContainerRef = React.useRef(null);
     const submitButtonRef = React.useRef(null);
 
@@ -30,11 +32,11 @@ export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
     const refetchWalletData = async () => {
         try {
             // Fetch wallet screen data for real-time balance updates
-            await dispatch(fetchWalletScreen(token));
+            await dispatch(fetchWalletScreen({ token, force: true }));
 
             // Fetch both wallet transactions and full wallet transactions
-            await dispatch(fetchWalletTransactions({ token, limit: 5 }));
-            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all" }));
+            await dispatch(fetchWalletTransactions({ token, limit: 5, force: true }));
+            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all", force: true }));
 
         } catch (error) {
             // Error refetching wallet data
@@ -44,7 +46,17 @@ export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
     const profile = useSelector((state) => state?.profile?.profile ?? null);
     const walletScreen = useSelector((state) => state?.walletTransactions?.walletScreen ?? null);
 
-    const coinBalance = walletScreen?.wallet?.balance || 0;
+    const coinBalance = walletScreen?.wallet?.balance ?? 0;
+    const coinsPerDollar = getCoinsPerDollar(conversionSettings);
+    const balanceInUSD = coinsToDollars(coinBalance, coinsPerDollar);
+
+    useEffect(() => {
+        if (isOpen && !conversionSettings) {
+            getConversionSettings()
+                .then((res) => setConversionSettings(res?.data ?? null))
+                .catch(() => setConversionSettings(null));
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -175,10 +187,9 @@ export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
             newFieldErrors.amount = 'Gift card amount is required';
         } else if (!amount || isNaN(amount)) {
             newFieldErrors.amount = 'Please enter a valid amount';
-        } else if (amount < 5) {
-            newFieldErrors.amount = 'Minimum gift card amount is $5.';
-        } else if (amount > coinBalance) {
-            newFieldErrors.amount = 'Amount exceeds available balance';
+        } else {
+            const validationErrors = validateWithdrawalAmount(amount, coinBalance, selectedCard, coinsPerDollar);
+            Object.assign(newFieldErrors, validationErrors);
         }
 
         if (!formData.recipientName.trim()) {
@@ -492,7 +503,7 @@ export const Card = ({ isOpen, onClose, methods, fundingSources, token }) => {
                                 {fieldErrors.amount ? (
                                     <p className="text-red-400 text-xs mt-1">{fieldErrors.amount}</p>
                                 ) : (
-                                    <p className="text-[#A4A4A4] text-xs mt-1">Minimum: ${selectedCard?.minAmount || 5}</p>
+                                    <p className="text-[#A4A4A4] text-xs mt-1">{getWithdrawalLimitText(selectedCard)}</p>
                                 )}
                             </div>
 

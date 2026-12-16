@@ -1448,11 +1448,11 @@ export default function SpinWheel() {
                 disabled={pendingReward === 0 || !pendingSpinId || isAdWatched || isRedeeming || isShowingAd || isAdLoading}
                 className={`top-[480px] left-1/2 -translate-x-1/2 w-[260px] h-[60px] rounded-[12.97px] overflow-hidden flex absolute items-center justify-center cursor-pointer transition-all ${pendingReward > 0 && pendingSpinId && !isAdWatched && !isRedeeming && !isShowingAd && !isAdLoading
                     ? 'bg-transparent'
-                    : 'bg-transparent cursor-not-allowed opacity-50'
+                    : 'bg-black/40 cursor-not-allowed'
                     }`}
                 aria-label="Watch ad to redeem reward"
             >
-                {/* No visible text or background – this is a transparent hit area over the image */}
+                {/* No visible text or background – this is a transparent hit area over the image; dimmed when there is nothing to redeem */}
             </button>
 
             {/* Inline loading indicator for transparent Watch to Redeem button */}

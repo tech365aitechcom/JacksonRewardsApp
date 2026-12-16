@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from 'react-redux';
-import { createTremendousPayout } from '../../../lib/api';
+import { createTremendousPayout, getConversionSettings } from '../../../lib/api';
 import { fetchWalletTransactions, fetchFullWalletTransactions, fetchWalletScreen } from '../../../lib/redux/slice/walletTransactionsSlice';
+import { coinsToDollars, validateWithdrawalAmount, getWithdrawalLimitText, getCoinsPerDollar } from '../../../lib/walletWithdrawalHelper';
 
 export const Charity = ({ isOpen, onClose, methods, fundingSources, token }) => {
     const dispatch = useDispatch();
@@ -21,15 +22,16 @@ export const Charity = ({ isOpen, onClose, methods, fundingSources, token }) => 
         donorName: '',
         donorEmail: ''
     });
+    const [conversionSettings, setConversionSettings] = useState(null);
     const formContainerRef = React.useRef(null);
     const submitButtonRef = React.useRef(null);
 
     // Function to refetch wallet data after successful payout
     const refetchWalletData = async () => {
         try {
-            await dispatch(fetchWalletScreen(token));
-            await dispatch(fetchWalletTransactions({ token, limit: 5 }));
-            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all" }));
+            await dispatch(fetchWalletScreen({ token, force: true }));
+            await dispatch(fetchWalletTransactions({ token, limit: 5, force: true }));
+            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all", force: true }));
         } catch (error) {
             // Error refetching wallet data
         }
@@ -38,8 +40,17 @@ export const Charity = ({ isOpen, onClose, methods, fundingSources, token }) => 
     const profile = useSelector((state) => state?.profile?.profile ?? null);
     const walletScreen = useSelector((state) => state?.walletTransactions?.walletScreen ?? null);
 
-    const coinBalance = walletScreen?.wallet?.balance || 0;
-    const balanceInUSD = Math.floor(coinBalance / 10);
+    const coinBalance = walletScreen?.wallet?.balance ?? 0;
+    const coinsPerDollar = getCoinsPerDollar(conversionSettings);
+    const balanceInUSD = coinsToDollars(coinBalance, coinsPerDollar);
+
+    useEffect(() => {
+        if (isOpen && !conversionSettings) {
+            getConversionSettings()
+                .then((res) => setConversionSettings(res?.data ?? null))
+                .catch(() => setConversionSettings(null));
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -147,10 +158,9 @@ export const Charity = ({ isOpen, onClose, methods, fundingSources, token }) => 
             newFieldErrors.amount = 'Donation amount is required';
         } else if (!amount || isNaN(amount)) {
             newFieldErrors.amount = 'Please enter a valid amount';
-        } else if (amount < 5) {
-            newFieldErrors.amount = 'Minimum donation amount is $5.';
-        } else if (amount > coinBalance) {
-            newFieldErrors.amount = 'Amount exceeds available balance';
+        } else {
+            const validationErrors = validateWithdrawalAmount(amount, coinBalance, selectedCharity, coinsPerDollar);
+            Object.assign(newFieldErrors, validationErrors);
         }
 
         if (!formData.donorName.trim()) {
@@ -441,13 +451,13 @@ export const Charity = ({ isOpen, onClose, methods, fundingSources, token }) => 
                                         ? 'border-red-500 focus:border-red-500'
                                         : 'border-[#454545] focus:border-[#34a853]'
                                         }`}
-                                    min="5"
-                                    max={balanceInUSD}
+                                    min={selectedCharity?.minAmount ?? 5}
+                                    max={selectedCharity?.maxAmount ?? 100}
                                 />
                                 {fieldErrors.amount ? (
                                     <p className="text-red-400 text-xs mt-1">{fieldErrors.amount}</p>
                                 ) : (
-                                    <p className="text-[#A4A4A4] text-xs mt-1">Minimum: $5.00</p>
+                                    <p className="text-[#A4A4A4] text-xs mt-1">{getWithdrawalLimitText(selectedCharity)}</p>
                                 )}
                             </div>
 

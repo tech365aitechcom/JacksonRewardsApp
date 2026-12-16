@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from 'react-redux';
-import { createTremendousPayout } from '../../../lib/api';
+import { createTremendousPayout, getConversionSettings } from '../../../lib/api';
 import { fetchWalletTransactions, fetchFullWalletTransactions, fetchWalletScreen } from '../../../lib/redux/slice/walletTransactionsSlice';
 import { onCashWithdrawal } from '../../../lib/adjustService';
 import { incrementAndGet } from '../../../lib/adjustCounters';
+import { coinsToDollars, validateWithdrawalAmount, getWithdrawalLimitText, getCoinsPerDollar } from '../../../lib/walletWithdrawalHelper';
 
 export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token }) => {
     const dispatch = useDispatch();
@@ -23,6 +24,7 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
         recipientName: '',
         recipientEmail: ''
     });
+    const [conversionSettings, setConversionSettings] = useState(null);
     const formContainerRef = React.useRef(null);
     const submitButtonRef = React.useRef(null);
 
@@ -31,11 +33,11 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
         try {
 
             // Fetch wallet screen data for real-time balance updates
-            await dispatch(fetchWalletScreen(token));
+            await dispatch(fetchWalletScreen({ token, force: true }));
 
             // Fetch both wallet transactions and full wallet transactions
-            await dispatch(fetchWalletTransactions({ token, limit: 5 }));
-            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all" }));
+            await dispatch(fetchWalletTransactions({ token, limit: 5, force: true }));
+            await dispatch(fetchFullWalletTransactions({ token, page: 1, limit: 20, type: "all", force: true }));
 
         } catch (error) {
             // Error refetching wallet data
@@ -45,8 +47,17 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
     const profile = useSelector((state) => state?.profile?.profile ?? null);
     const walletScreen = useSelector((state) => state?.walletTransactions?.walletScreen ?? null);
 
-    const coinBalance = walletScreen?.wallet?.balance || 1000; // Set to 1000 coins = $100 USD for testing
-    const balanceInUSD = Math.floor(coinBalance / 10);
+    const coinBalance = walletScreen?.wallet?.balance ?? 0;
+    const coinsPerDollar = getCoinsPerDollar(conversionSettings);
+    const balanceInUSD = coinsToDollars(coinBalance, coinsPerDollar);
+
+    useEffect(() => {
+        if (isOpen && !conversionSettings) {
+            getConversionSettings()
+                .then((res) => setConversionSettings(res?.data ?? null))
+                .catch(() => setConversionSettings(null));
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -136,10 +147,9 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
             newFieldErrors.amount = 'Amount is required';
         } else if (!amount || isNaN(amount)) {
             newFieldErrors.amount = 'Please enter a valid amount';
-        } else if (amount < 5) {
-            newFieldErrors.amount = 'Minimum withdrawal amount is $5.';
-        } else if (amount > coinBalance) {
-            newFieldErrors.amount = 'Amount exceeds available balance';
+        } else {
+            const validationErrors = validateWithdrawalAmount(amount, coinBalance, selectedPaymentMethod, coinsPerDollar);
+            Object.assign(newFieldErrors, validationErrors);
         }
 
         if (!formData.recipientName.trim()) {
@@ -415,7 +425,9 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
                                 ← Back
                             </button>
                             <h1 className="[font-family:'Poppins',Helvetica] font-semibold text-[#f3fcfc] text-[16px]">
-                                {selectedPaymentMethod?.name} Transfer
+                                {/transfer$/i.test(selectedPaymentMethod?.name?.trim() || "")
+                                    ? selectedPaymentMethod?.name
+                                    : `${selectedPaymentMethod?.name} Transfer`}
                             </h1>
                             <button
                                 onClick={onClose}
@@ -435,6 +447,12 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
                             </button>
                         </header>
 
+                        {/bank transfer/i.test(selectedPaymentMethod?.name?.trim() || "") && (
+                            <p className="text-[#A4A4A4] text-xs mb-4">
+                                After approval you will get an email from our payout partner to enter your bank details.
+                            </p>
+                        )}
+
                         {error && (
                             <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4">
                                 <p className="text-red-400 text-sm">{error}</p>
@@ -451,7 +469,7 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
                                     type="number"
                                     placeholder="Enter a Amount"
                                     min={selectedPaymentMethod?.minAmount || 5}
-                                    max={selectedPaymentMethod?.maxAmount || 1000}
+                                    max={selectedPaymentMethod?.maxAmount || 100}
                                     step="0.01"
                                     value={formData.amount}
                                     onChange={(e) => {
@@ -470,7 +488,7 @@ export const MoneyTransfer = ({ isOpen, onClose, methods, fundingSources, token 
                                 {fieldErrors.amount ? (
                                     <p className="text-red-400 text-xs mt-1">{fieldErrors.amount}</p>
                                 ) : (
-                                    <p className="text-[#A4A4A4] text-xs mt-1">Minimum: ${selectedPaymentMethod?.minAmount || 5}.00</p>
+                                    <p className="text-[#A4A4A4] text-xs mt-1">{getWithdrawalLimitText(selectedPaymentMethod)}</p>
                                 )}
                             </div>
 
