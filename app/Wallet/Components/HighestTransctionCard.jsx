@@ -17,6 +17,7 @@ export const HighestTransctionCard = ({
     metadata,
     isAdjustment,
     adjustmentType,
+    type,
 }) => {
     // Resolve the game icon from the game name; default icon only if unknown.
     const gamesBySection = useSelector((state) => state.games?.gamesBySection);
@@ -32,17 +33,26 @@ export const HighestTransctionCard = ({
                 ? finalXp
                 : xpBonus;
 
-    const isSubtractAdjustment =
-        isAdjustment && adjustmentType === "subtract";
+    const isDebit = type === "debit" || (isAdjustment && adjustmentType === "subtract");
 
-    if (isSubtractAdjustment) {
-        if (coins) coins = -Math.abs(coins);
-        if (displayXp) displayXp = -Math.abs(displayXp);
-    }
+    const coinsDisplay = coins !== undefined && coins !== null && coins !== 0
+        ? isDebit
+            ? -Math.abs(coins)
+            : coins
+        : 0;
+
+    const xpDisplay = displayXp !== undefined && displayXp !== null && displayXp !== 0
+        ? isDebit
+            ? -Math.abs(displayXp)
+            : Math.abs(displayXp)
+        : 0;
+
+    const coinsColor = isDebit ? 'text-red-400' : 'text-green-400';
+    const xpColor = isDebit ? 'text-red-400' : 'text-green-400';
 
     return (
         <article
-            className="relative w-[335px] h-[92px] bg-black rounded-[10px]
+            className="relative w-[335px] h-[108px] bg-black rounded-[10px]
       shadow-[0_0_10px_6px_rgba(255,255,255,0.15)] overflow-hidden"
             role="button"
             tabIndex={0}
@@ -73,12 +83,12 @@ export const HighestTransctionCard = ({
                 </h2>
             </header>
 
-            {/* Task name (falls back to status); single line, ellipsis */}
+            {/* Task name (falls back to status); two lines, ellipsis */}
             <p
                 className="absolute top-[52px] left-[92px] right-[120px]
         [font-family:'Poppins',Helvetica]
         font-light text-[#d9d9d9] text-[13px] leading-[16px]
-        truncate"
+        line-clamp-2"
             >
                 {taskName || status}
             </p>
@@ -87,18 +97,14 @@ export const HighestTransctionCard = ({
             <div
                 className="absolute flex items-center justify-end
         top-[22px] right-4 gap-1 max-w-[105px]"
-                aria-label={`${coins} coins`}
+                aria-label={`${coinsDisplay} coins`}
             >
                 <span
-                    className="[font-family:'Poppins',Helvetica]
-          font-semibold text-[#FFFFFF] text-[20px]
-          text-right tabular-nums break-all"
+                    className={`[font-family:'Poppins',Helvetica]
+          font-semibold ${coinsColor} text-[20px]
+          text-right tabular-nums break-all`}
                 >
-                    {coins !== undefined && coins !== null && coins !== 0
-                        ? isSubtractAdjustment
-                            ? `-${Math.abs(coins)}`
-                            : coins
-                        : 0}
+                    {coinsDisplay < 0 ? `-${Math.abs(coinsDisplay)}` : coinsDisplay > 0 ? `+${coinsDisplay}` : 0}
                 </span>
 
                 <Image
@@ -114,8 +120,8 @@ export const HighestTransctionCard = ({
 
             {/* XP (POSITION UNCHANGED – AS REQUESTED) */}
             <div
-                className="absolute top-[70px] left-[123px]"
-                aria-label={`XP ${displayXp}`}
+                className="absolute top-[86px] left-[123px]"
+                aria-label={`XP ${xpDisplay}`}
             >
                 <div className="relative flex items-center h-7 -top-0.5  -left-1.5">
                     <Image
@@ -126,7 +132,6 @@ export const HighestTransctionCard = ({
                         height={28}
                         loading="eager"
                         decoding="async"
-
                     />
 
                     <div
@@ -136,15 +141,11 @@ export const HighestTransctionCard = ({
             max-w-[150px] break-all"
                     >
                         <span
-                            className="[font-family:'Poppins',Helvetica]
-              font-medium text-white text-[13px]
-              tabular-nums"
+                            className={`[font-family:'Poppins',Helvetica]
+              font-medium ${xpColor} text-[13px]
+              tabular-nums`}
                         >
-                            {displayXp
-                                ? isSubtractAdjustment
-                                    ? `-${Math.abs(displayXp)}`
-                                    : `+${displayXp}`
-                                : "+0"}
+                            {xpDisplay < 0 ? `-${Math.abs(xpDisplay)}` : xpDisplay > 0 ? `+${xpDisplay}` : "+0"}
                         </span>
 
                         <Image
