@@ -9,7 +9,7 @@ import { fetchStreakStatus } from "@/lib/redux/slice/streakSlice";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import useOnboardingStore from '@/stores/useOnboardingStore';
-import { sendOtp, verifyOtp, checkMobileAvailability } from '@/lib/api';
+import { sendOtp, verifyOtp, checkMobileAvailability, getOtpConfig } from '@/lib/api';
 import Script from 'next/script';
 import { sendFirebaseOtp, verifyFirebaseOtp } from "@/lib/firebaseOtp";
 import { onRegistrationStart, onRegistrationComplete } from "@/lib/adjustService";
@@ -66,6 +66,10 @@ const SignUp = () => {
   const [isLoadings, setIsLoadings] = useState(false);
   const [isLoadingss, setIsLoadingss] = useState(false);
   const [firebaseIdToken, setFirebaseIdToken] = useState(null);
+  // UAT test-OTP mode: the server tells us (otp-config) whether to skip Firebase SMS.
+  const [otpTestMode, setOtpTestMode] = useState(false);
+  const [otpTestCode, setOtpTestCode] = useState("");
+  const [otpToken, setOtpToken] = useState(null);
 
 
   const [error, setError] = useState({});
@@ -296,6 +300,22 @@ const SignUp = () => {
   // }
 
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const cfg = await getOtpConfig();
+        if (!cancelled && cfg?.testMode === true) {
+          setOtpTestMode(true);
+          setOtpTestCode(String(cfg.code || ""));
+        }
+      } catch (e) {
+        // Config unavailable: keep the normal Firebase flow.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError({});
@@ -375,7 +395,8 @@ const SignUp = () => {
         improvementArea: onboardingData.improvementArea,
         dailyEarningGoal: onboardingData.dailyEarningGoal,
         turnstileToken: turnstileToken,
-        firebaseToken: firebaseIdToken// Include Turnstile token (automatically generated)
+        // Test mode sends otpToken only; the live Firebase flow sends firebaseToken only.
+        ...(otpTestMode ? { otpToken } : { firebaseToken: firebaseIdToken }),
       };
 
       const result = await signUpAndSignIn(fullSignupData);
@@ -413,7 +434,10 @@ const SignUp = () => {
           setError({ form: "This account already exists. Please sign in instead." });
         } else {
           // Handle other errors normally
-          if (backendError && backendError.errors) {
+          const errText = JSON.stringify(backendError || {});
+          if (errText.includes("PHONE_NOT_VERIFIED")) {
+            setError({ mobile: "Please verify your mobile number" });
+          } else if (backendError && backendError.errors) {
             const newErrors = {};
             backendError.errors.forEach(err => {
               if (err.param) newErrors[err.param] = err.msg;
@@ -469,6 +493,14 @@ const SignUp = () => {
   //     setIsLoadingss(false);
   //   }
   // };
+  // Test mode: server send-otp (no SMS). Throws on failure.
+  const sendTestOtp = async (fullNumber) => {
+    const res = await sendOtp(fullNumber);
+    if (res?.success === false || res?.testMode !== true) {
+      throw new Error(res?.body?.message || res?.error || "Failed to send OTP. Please try again.");
+    }
+    if (res.code) setOtpTestCode(String(res.code));
+  };
   const handleSendOtp = async () => {
     setError({});
     const fullNumber = `${countryCode}${formData.mobile}`;
@@ -493,7 +525,11 @@ const SignUp = () => {
 
     // Step 2: Send OTP only if number is available
     try {
-      await sendFirebaseOtp(fullNumber);
+      if (otpTestMode) {
+        await sendTestOtp(fullNumber);
+      } else {
+        await sendFirebaseOtp(fullNumber);
+      }
       setIsOtpSent(true);
       setCountdown(180);
     } catch (err) {
@@ -505,7 +541,11 @@ const SignUp = () => {
   const handleResendOtp = async () => {
     if (countdown > 0) return;
     try {
-      await sendFirebaseOtp(`${countryCode}${formData.mobile}`);
+      if (otpTestMode) {
+        await sendTestOtp(`${countryCode}${formData.mobile}`);
+      } else {
+        await sendFirebaseOtp(`${countryCode}${formData.mobile}`);
+      }
       setCountdown(180);
       setFormData(prev => ({ ...prev, otp: new Array(6).fill("") }));
     } catch (err) {
@@ -516,8 +556,16 @@ const SignUp = () => {
     const otpCode = formData.otp.join("");
     setIsLoadings(true);
     try {
-      const idToken = await verifyFirebaseOtp(otpCode);
-      setFirebaseIdToken(idToken);
+      if (otpTestMode) {
+        const res = await verifyOtp(`${countryCode}${formData.mobile}`, otpCode);
+        if (res?.success === false || !res?.verified || !res?.otpToken) {
+          throw new Error(res?.body?.message || res?.error || "Invalid code");
+        }
+        setOtpToken(res.otpToken);
+      } else {
+        const idToken = await verifyFirebaseOtp(otpCode);
+        setFirebaseIdToken(idToken);
+      }
       setIsMobileVerified(true);
     } catch (err) {
       console.error("OTP verify error:", err);
@@ -770,6 +818,9 @@ const SignUp = () => {
                         />
                       ))}
                     </div>
+                    {otpTestMode && otpTestCode && (
+                      <p className="text-yellow-300 text-xs mt-1 text-center">Test mode: use OTP {otpTestCode}</p>
+                    )}
                     {error.otp && <p className="text-red-400 text-xs mt-1 text-center max-w-[314px] mx-auto break-words px-2">{error.otp}</p>}
 
                     <div className="w-[315px] flex justify-between items-center mt-1">
